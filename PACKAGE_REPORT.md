@@ -57,9 +57,18 @@ for the 6 textured `M_Photon*` materials (sampler-type mismatch — see RENDER_N
 So package #3 installs and runs with the engine default material on those slots; it is
 superseded by package #4.
 
-## Package #4 — building
-Rebuild after the sampler-type fix; native code unchanged (incremental), materials
-re-cooked. Result/APK recorded here on completion.
+## Package #4 — BUILT 2027-01-01 19:02 (current release candidate)
+`package4_tracked.log`: **AutomationTool ExitCode=0**, Gradle BUILD SUCCESSFUL,
+`COMPLETED MAKE APK`; cook 47.7 s / stage 32.1 s / package 21.9 s (incremental).
+`dist/Android_ASTC/Photon-arm64.apk` **165.4 MB**.
+- **`Failed to compile Material` count for `M_Photon*`: 0** (the sampler-type fix worked;
+  all 8 PBR materials cook for SF_VULKAN_ES31_ANDROID).
+- aapt: `com.photon.arlasertag`, minSdk26/target36, CAMERA permission,
+  **`uses-feature android.hardware.camera.ar`** (ARCore), `android.hardware.camera`, arm64-v8a.
+- Contains: full C++ game + UMG, PhotonRenderDirector (AR light/shadows/post/floor),
+  8 PBR materials + 16 textures assigned to 11 meshes, 6 Blueprint subclasses.
+- Still NOT installed/launched on a physical phone (none connected) → on-device AR,
+  `req_*.png` captures, frame times and the LOD-switch visual are pending device.
 
 ## Reproduce content + package from scratch
 `Scripts/finalize_content_and_package.ps1` runs the material builder + BP creator then
