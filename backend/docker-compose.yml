@@ -1,0 +1,57 @@
+name: photon
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: photon-postgres
+    environment:
+      POSTGRES_USER: photon
+      POSTGRES_PASSWORD: photon
+      POSTGRES_DB: photon
+    ports:
+      - "15432:5432"
+    volumes:
+      - photon_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U photon -d photon"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: photon-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "16379:6379"
+    volumes:
+      - photon_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: photon-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://photon:photon@postgres:5432/photon
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-in-production-photon-secret}
+      BIND_ADDR: 0.0.0.0:8080
+      MIGRATIONS_DIR: /app/migrations
+      RUST_LOG: ${RUST_LOG:-info}
+    ports:
+      - "18080:8080"
+
+volumes:
+  photon_pgdata:
+  photon_redisdata:

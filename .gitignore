@@ -1,0 +1,18 @@
+# UE generated
+Photon/Binaries/
+Photon/Intermediate/
+Photon/Saved/
+Photon/DerivedDataCache/
+Photon/.vs/
+Photon/*.sln
+Photon/*.vcxproj*
+Photon/*.slnx
+# Logs / build output at root
+build_*.log
+*.log
+# Downloaded tools (JDK zip + extracted JDK are machine-local, see INSTALLATION_LOG.md)
+tools/*.zip
+tools/jdk21/
+# OS noise
+Thumbs.db
+Desktop.ini
