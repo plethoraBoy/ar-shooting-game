@@ -15,7 +15,7 @@ class UPhotonRootWidget;
  * Fallback look (mouse delta while RMB held, desktop/editor only —
  * on device the AR camera pose drives aim).
  */
-UCLASS(BlueprintType)
+UCLASS(BlueprintType, Blueprintable)
 class APhotonPlayerController : public APlayerController
 {
 	GENERATED_BODY()

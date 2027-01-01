@@ -15,7 +15,7 @@ struct FPhotonLoadout;
  * a touch-drag fallback look is used so gameplay stays testable — the UI
  * states tracking status honestly instead of pretending AR works.
  */
-UCLASS(BlueprintType)
+UCLASS(BlueprintType, Blueprintable)
 class APhotonARPawn : public APawn
 {
 	GENERATED_BODY()

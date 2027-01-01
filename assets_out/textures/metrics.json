@@ -1,0 +1,151 @@
+{
+  "size": 1024,
+  "families": {
+    "blaster_metal": {
+      "height_range": [
+        0.0,
+        0.9999986886978149
+      ],
+      "detail_mean": 0.9791994094848633,
+      "ao_mean": 0.9559183120727539,
+      "normal_strength": 4.0,
+      "edge_seam_error": 0.00659519899636507
+    },
+    "blaster_polymer": {
+      "height_range": [
+        0.0,
+        0.9999986290931702
+      ],
+      "detail_mean": 0.9638362526893616,
+      "ao_mean": 0.9546849727630615,
+      "normal_strength": 2.2,
+      "edge_seam_error": 0.003650838742032647
+    },
+    "drone_hull": {
+      "height_range": [
+        0.0,
+        0.9999986886978149
+      ],
+      "detail_mean": 0.9849190711975098,
+      "ao_mean": 0.9566062092781067,
+      "normal_strength": 3.4,
+      "edge_seam_error": 0.0026947404257953167
+    },
+    "arena_floor": {
+      "height_range": [
+        0.0,
+        0.9999980926513672
+      ],
+      "detail_mean": 0.9420453310012817,
+      "ao_mean": 0.9519539475440979,
+      "normal_strength": 1.6,
+      "edge_seam_error": 0.0014469710877165198
+    }
+  },
+  "roughness_presets": {
+    "polymer": {
+      "target": 0.85,
+      "map_mean": 0.8499,
+      "samples_uv": [
+        [
+          0.25,
+          0.3
+        ],
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.75,
+          0.68
+        ]
+      ],
+      "sample_values": [
+        0.8541,
+        0.8545,
+        0.8484
+      ],
+      "max_abs_error_vs_target": 0.0045,
+      "tolerance": 0.02,
+      "passes_pm_002": true
+    },
+    "brushed": {
+      "target": 0.35,
+      "map_mean": 0.3499,
+      "samples_uv": [
+        [
+          0.25,
+          0.3
+        ],
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.75,
+          0.68
+        ]
+      ],
+      "sample_values": [
+        0.3507,
+        0.3502,
+        0.345
+      ],
+      "max_abs_error_vs_target": 0.005,
+      "tolerance": 0.02,
+      "passes_pm_002": true
+    },
+    "polished": {
+      "target": 0.15,
+      "map_mean": 0.1495,
+      "samples_uv": [
+        [
+          0.25,
+          0.3
+        ],
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.75,
+          0.68
+        ]
+      ],
+      "sample_values": [
+        0.1561,
+        0.1439,
+        0.1475
+      ],
+      "max_abs_error_vs_target": 0.0061,
+      "tolerance": 0.02,
+      "passes_pm_002": true
+    },
+    "glass": {
+      "target": 0.05,
+      "map_mean": 0.0498,
+      "samples_uv": [
+        [
+          0.25,
+          0.3
+        ],
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.75,
+          0.68
+        ]
+      ],
+      "sample_values": [
+        0.0521,
+        0.047,
+        0.0488
+      ],
+      "max_abs_error_vs_target": 0.003,
+      "tolerance": 0.02,
+      "passes_pm_002": true
+    }
+  }
+}

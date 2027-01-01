@@ -66,3 +66,30 @@ later quality pass).
   should move to property bindings if expanded).
 - AR camera background composition cost is engine/ARCore-side.
 - No audio yet (audio can add decode/voice cost later).
+
+## 7. Render effect-group budget & measurement plan (requirements 1–12)
+
+No device was connected, so the "before/after" frame-time table is **not filled with
+measurements** — inventing numbers is forbidden. The table below is the exact sequence to
+run on the target phone with `Scripts/device_render_checks.ps1` + `adb shell dumpsys gfxinfo`
+(and UE `stat unit` / AGI for GPU time). Targets: 60 FPS (16.7 ms) target, 45 FPS (22.2 ms) floor.
+
+| Group | Change | CPU ms before→after | GPU ms before→after | FPS / jank |
+|---|---|---|---|---|
+| G0 baseline | package #2, no PBR materials | pending device | pending device | pending |
+| G1 textures | detail+normal+rough+AO maps (1024², ASTC) | pending | pending | pending |
+| G2 shadows | 1-cascade movable sun, 1024 shadow map, drones cast | pending | pending | pending |
+| G3 bloom | half-res thresholded bloom (threshold 1.2) | pending | pending | pending |
+| G4 floor/reflection | 4.2 m floor + reflection capture | pending | pending | pending |
+| G5 depth/clearcoat | drone distance desaturate; clear-coat viewer only | pending (AR: 0 clearcoat cost) | pending | pending |
+
+Static budgets that ARE known:
+- Triangle: LOD0 blasters 1 128–1 608, drones 2 268–9 028; LOD1 authored at ~35%
+  (401–3 141 tris); LOD2 target ~12% via the builder's auto-reduction.
+- Textures: ≤1024² per family; normal maps ASTC/BC5; roughness/AO grayscale.
+- Shadow: single cascade, 700 cm distance, 1024 map (vs default 4 cascades/2048+).
+- Bloom: half-resolution mobile, single thresholded pass; motion blur and fog disabled.
+- MobileHDR was turned ON for HDR emissive bloom; if a device is bandwidth-bound below the
+  45 FPS floor, the documented fallback is: keep emissive bloom but lower bloom resolution/
+  disable AO map/normal detail first, and only as a last resort return to LDR + threshold <1
+  (which risks camera bloom) — record the decision here.

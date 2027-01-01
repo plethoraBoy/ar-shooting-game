@@ -1,6 +1,8 @@
 // Copyright Project Photon contributors. Original code.
 #include "PhotonARPawn.h"
 #include "PhotonBlaster.h"
+#include "PhotonGameInstance.h"
+#include "PhotonSaveGame.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SceneComponent.h"
 #include "ARBlueprintLibrary.h"
@@ -65,6 +67,16 @@ void APhotonARPawn::BeginPlay()
 			Blaster->SetActorRelativeLocation(FVector(34.0f, 24.0f, -26.0f));
 			Blaster->SetActorRelativeRotation(FRotator(0.0f, 0.0f, 0.0f));
 			Blaster->SetActorScale3D(FVector::OneVector);
+
+			// Apply the player's saved loadout so the in-match blaster matches
+			// the Armory (not just the armory preview).
+			if (UPhotonGameInstance* GI = Cast<UPhotonGameInstance>(GetGameInstance()))
+			{
+				if (GI->Save)
+				{
+					Blaster->ApplyLoadout(GI->Save->Loadout);
+				}
+			}
 		}
 	}
 }

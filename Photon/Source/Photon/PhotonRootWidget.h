@@ -23,7 +23,7 @@ class APhotonPlayerController;
  * to real actions (backend calls failsoft to offline/local play with the
  * UI stating connection state honestly).
  */
-UCLASS(BlueprintType)
+UCLASS(BlueprintType, Blueprintable)
 class UPhotonRootWidget : public UUserWidget
 {
 	GENERATED_BODY()

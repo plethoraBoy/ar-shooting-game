@@ -18,7 +18,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnDroneDamagedPlayer, APhotonDrone
  * strafes, and periodically fires at the player. Death notifies the
  * GameMode, which owns score/waves/rewards.
  */
-UCLASS(BlueprintType)
+UCLASS(BlueprintType, Blueprintable)
 class APhotonDrone : public AActor
 {
 	GENERATED_BODY()

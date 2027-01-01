@@ -68,3 +68,14 @@ explicitly stated.
 25. The machine's existing Postgres/Redis containers use host ports 5433/6379; Photon uses
     15432/16379 to avoid conflict.
 26. C: drive had ~75 GB free; JDK was installed into the project `tools/` folder (excluded from git).
+
+## G. Rendering / look-dev (requirements 1–12) — added 2027-01-01
+27. **No on-device render verification**: no ARCore phone connected, so `req_01..12_*.png`, bloom-mask coverage, camera color delta, shadow-direction error and GPU/frame timings are NOT measured. Tooling to capture/analyze is in `Scripts/device_render_checks.ps1` + `analyze_render_captures.py`.
+28. **Camera-feed ACES bypass not implemented** (req 12 strict): the ARCore camera overlay is drawn pre-post on mobile (`GoogleARCoreXRCamera.cpp:88` → `GoogleARCorePassthroughCameraRenderer.cpp:248`), so the default ACES grade touches the camera. Bloom exclusion IS handled by threshold 1.2 > LDR camera. True tonemap bypass needs an after-tonemap composite/custom RDG pass + GPU-capture verification; not shipped blind to avoid breaking the AR feed.
+29. **AO is procedural** (`*_AO.png` valley/crevice masks), not a true geometric bake of panel gaps; the req-4 "gap darker than panel in unlit AO render" acceptance needs a Blender AO/vertex-color bake or low-quality mobile SSAO verification.
+30. **AR sun direction is the fixed 14° fallback**; the cross-platform `UARBasicLightEstimate` provides ambient color/intensity/kelvin but no directional vector. Color/intensity/temperature ARE estimate-driven and smoothed.
+31. **Reflection capture not placed/built** in the empty arena map yet; materials are reflection-ready. No planar reflection and no mirrored-floor fake (optional in req 8).
+32. **Clear-coat material exists** (`M_PhotonPaintClearCoat`) but the Armory viewer does not yet swap it onto the blaster MI; AR gameplay uses the cheap two-lobe default-lit masters.
+33. **LOD auto-reduction is scripted** (`tools/build_render_materials.py`) but the script has not been run/verified in this session; imported meshes currently use LOD0 (authored tris ≤9 028) plus separate `_LOD1.glb` files.
+34. **Sun-shaft sprite and volumetric-fog viewer pass** deferred; fog is disabled in AR (`r.Fog=0`, `r.VolumetricFog=0`).
+35. Enabling `r.MobileHDR=True` (required for HDR emissive bloom) has a bandwidth cost; the 60/45 FPS target must be re-baselined on the target device (see PERFORMANCE_REPORT.md §Render).

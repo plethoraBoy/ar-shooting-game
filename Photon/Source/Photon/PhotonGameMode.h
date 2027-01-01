@@ -20,7 +20,7 @@ class UPhotonGameInstance;
  * validated here (fire-rate + energy) and submitted to the server, which
  * recomputes authoritative score.
  */
-UCLASS(BlueprintType)
+UCLASS(BlueprintType, Blueprintable)
 class APhotonGameMode : public AGameModeBase
 {
 	GENERATED_BODY()

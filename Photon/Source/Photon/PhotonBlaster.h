@@ -18,7 +18,7 @@ class UMaterialInstanceDynamic;
  * toggle by loadout. Effects are pooled (beam, muzzle flash, impact)
  * to avoid per-shot allocations on mobile.
  */
-UCLASS(BlueprintType)
+UCLASS(BlueprintType, Blueprintable)
 class APhotonBlaster : public AActor
 {
 	GENERATED_BODY()

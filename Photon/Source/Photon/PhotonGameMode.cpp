@@ -7,6 +7,7 @@
 #include "PhotonSaveGame.h"
 #include "PhotonBackendClient.h"
 #include "PhotonPlayerController.h"
+#include "PhotonRenderDirector.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Camera/CameraComponent.h"
@@ -35,6 +36,14 @@ void APhotonGameMode::BeginPlay()
 	Super::BeginPlay();
 	State = EPhotonMatchState::Menu;
 	ResetPlayerVitals();
+
+	// AR light-driven sun, shadow config, post settings and arena floor.
+	if (UWorld* World = GetWorld())
+	{
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		World->SpawnActor<APhotonRenderDirector>(APhotonRenderDirector::StaticClass(), FTransform::Identity, P);
+	}
 }
 
 UPhotonGameInstance* APhotonGameMode::GetPhotonInstance() const
