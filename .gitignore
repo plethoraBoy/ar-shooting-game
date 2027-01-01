@@ -31,3 +31,6 @@ tools/jdk21/
 # OS noise
 Thumbs.db
 Desktop.ini
+
+package3.err
+*.err
