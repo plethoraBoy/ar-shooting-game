@@ -127,6 +127,22 @@ RenderDoc and capture one frame; inspect the camera overlay pass vs post passes.
 Frame-time target: 60 FPS (16.7 ms), floor 45 FPS (22.2 ms); record per effect group
 in `PERFORMANCE_REPORT.md` from `gfxinfo.txt` percentiles.
 
+## 6b. Material compile fix (verified in editor)
+First material build shipped with TextureSample nodes left at `SamplerType=Color` while the
+imported textures use `TC_MASKS` (AO) and `TC_GRAYSCALE` (roughness). The cook/editor compiler
+rejected every textured material:
+```
+(Node TextureSample) Sampler type is Color, should be Masks for ..._AO
+(Node TextureSample) Sampler type is Color, should be Linear Grayscale for R_brushed
+Failed to compile Material ... Default Material will be used in game.
+```
+Fix in `tools/build_render_materials.py::tex_sample`: set the node sampler type from the
+texture compression (`TC_NORMALMAP→Normal`, `TC_MASKS→Masks`, `TC_GRAYSCALE→LinearGrayscale`,
+else Color). Materials were deleted and rebuilt, then recompiled in a render-enabled
+commandlet (`-AllowCommandletRendering`): **no "Failed to compile"/sampler errors**
+(`diag2.log`, `DIAG_DONE`). Package #3 was built BEFORE this fix and its log shows the
+fallback warnings — use package #4 (or later), which cooks the corrected materials.
+
 ## 7. Explicit non-claims
 
 - No on-device frame or frame-time number in this document is measured.

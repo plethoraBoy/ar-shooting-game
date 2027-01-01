@@ -77,8 +77,23 @@ def make_material(name, shading=unreal.MaterialShadingModel.MSM_DEFAULT_LIT):
 def tex_sample(mat, tex, x, y, normal=False):
     node = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSample, x, y)
     node.texture = tex
-    if normal:
-        node.sampler_type = unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL
+    # Sampler type MUST match the texture's compression or the material fails
+    # compilation ("Sampler type is Color, should be Masks/Linear Grayscale").
+    st = unreal.MaterialSamplerType.SAMPLERTYPE_COLOR
+    try:
+        cs = tex.get_editor_property("compression_settings")
+        if normal or cs == unreal.TextureCompressionSettings.TC_NORMALMAP:
+            st = unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL
+        elif cs == unreal.TextureCompressionSettings.TC_MASKS:
+            st = unreal.MaterialSamplerType.SAMPLERTYPE_MASKS
+        elif cs == unreal.TextureCompressionSettings.TC_GRAYSCALE:
+            st = unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE
+        else:
+            st = unreal.MaterialSamplerType.SAMPLERTYPE_COLOR
+    except Exception:
+        if normal:
+            st = unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL
+    node.set_editor_property("sampler_type", st)
     return node
 
 def scalar_param(mat, pname, value, x, y):

@@ -47,11 +47,25 @@ native-code: 'arm64-v8a'
 ```
 Not installed/launched on a device (none connected).
 
-## Package #3 — pending
-Will include: PhotonRenderDirector (AR light/shadows/post/arena floor), the built
-`M_Photon*` PBR materials + texture library + LOD settings, and Photon Blueprint
-subclasses. Build via `Scripts/finalize_content_and_package.ps1` (runs the two editor
-commandlets then `package_android.ps1`).
+## Package #3 — BUILT 2027-01-01 18:25 (code-good, materials-broken)
+`package3_tracked.log`: **AutomationTool ExitCode=0**, Gradle BUILD SUCCESSFUL,
+`COMPLETED MAKE APK`; `dist/Android_ASTC/Photon-arm64.apk` **165.4 MB**.
+aapt: `com.photon.arlasertag`, minSdk26/target36, CAMERA, arm64-v8a.
+Contains PhotonRenderDirector + 6 BPs + assigned materials. **BUT** the cook log shows
+`Failed to compile Material ... SF_VULKAN_ES31_ANDROID, Default Material will be used`
+for the 6 textured `M_Photon*` materials (sampler-type mismatch — see RENDER_NOTES §6b).
+So package #3 installs and runs with the engine default material on those slots; it is
+superseded by package #4.
+
+## Package #4 — building
+Rebuild after the sampler-type fix; native code unchanged (incremental), materials
+re-cooked. Result/APK recorded here on completion.
+
+## Reproduce content + package from scratch
+`Scripts/finalize_content_and_package.ps1` runs the material builder + BP creator then
+`package_android.ps1`. Note the material builder must set sampler types from texture
+compression (current script does); LOD FBX import via `import_lod` still returns -1 in a
+null-rhi commandlet (see KNOWN_LIMITATIONS #33).
 
 ## Win64 runtime smoke (post package #2 source)
 See TEST_REPORT.md §5b: standalone `-game` launch loaded `PhotonArena` with
