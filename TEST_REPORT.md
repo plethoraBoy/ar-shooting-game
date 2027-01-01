@@ -53,18 +53,41 @@ Compile errors found and fixed during the loop (real, not hidden):
 - WebSocket check via Node: `pong` / `presence` / structured error frames observed.
 
 ## 5. Packaging (executed this session)
-- BuildCookRun Android ASTC Development launched; result and APK path recorded in
-  `PACKAGE_REPORT.md` (written from the actual UAT log on completion). **Do not assume success before that file exists.**
+- Package #1 BuildCookRun Android ASTC Development: **UAT ExitCode=0**, Gradle BUILD SUCCESSFUL;
+  `dist/Android_ASTC/Photon-arm64.apk` 121.9 MB + 41.3 MB OBB (pipeline proof; predates UI fix).
+- Package #2: **UAT_EXIT=0**; self-contained `Photon-arm64.apk` **163.2 MB**
+  (`bPackageDataInsideApk=True`; the stale `.obb` in dist is from #1). `aapt dump badging`:
+  package `com.photon.arlasertag`, versionName 1.0, minSdk 26, targetSdk 36,
+  permissions INTERNET + CAMERA, label "Photon", native-code arm64-v8a.
+  Contains the UMG init-timing fix, backend API-contract alignment, and Android CAMERA
+  runtime-permission request. **Predates the RenderDirector/material work → package #3 pending.**
+
+## 5b. Win64 standalone startup smoke (executed, real log)
+Command: `UnrealEditor.exe Photon.uproject -game -windowed -ResX=540 -ResY=960 -nosplash`,
+left running 130 s then closed. Log `Photon/Saved/Logs/Photon.log`:
+- `LogInit: Display: Game Engine Initialized.`
+- `UEngine::Browse Started Browse: "/Game/Maps/PhotonArena?Name=Player"`
+- `LogLoad: LoadMap: /Game/Maps/PhotonArena` → `Game class is 'PhotonGameMode'`
+- `Bringing World /Game/Maps/PhotonArena.PhotonArena up for play`; `LoadMap ... took 1.085 s`
+- Process alive after 130 s; **no Fatal/Unhandled Exception/Assert/Ensure**; no UMG/Widget errors.
+- Non-fatal: two `LogEnhancedInput` "Null player input" tag warnings at PC BeginPlay
+  (input subsystem init order). On mobile the primary FIRE control is the UMG button which
+  calls `PlayerController::RequestFire()` directly, so gameplay does not depend on the
+  EnhancedInput mapping being ready at that instant. Keyboard/mouse mapping may need a
+  deferred AddMappingContext; recorded as a minor follow-up.
+- Expected warning `Failed to find object MaterialInterface /Game/Materials/M_PhotonArenaFloor`
+  before the material builder runs (floor uses the engine plane fallback until then).
+- This verifies startup/map/GameMode/widget construction does not crash. It does NOT automate
+  clicking through Solo gameplay; interactive/device verification remains.
 
 ## 6. Runtime / device testing — NOT RUN (honest gap)
-- No ARCore phone connected to this machine, so the following are **unverified**:
+- No ARCore phone connected to this machine (`adb devices` empty), so the following are **unverified**:
   - APK install/launch on Android, camera permission prompt, AR session + plane detection,
   - touch FIRE/drag look on glass, thermal/frame rate/battery,
-  - real multiplayer between two devices, Cloud Anchor alignment.
-- Win64 PIE smoke (launching the editor and entering PIE) was not automated this session;
-  the code compiles and the UI is constructed entirely in C++, but a runtime widget-construction
-  error would only appear at launch. This is the top verification action once packaging finishes
-  (run the Win64 build or editor PIE and capture the log).
+  - real multiplayer between two devices, Cloud Anchor alignment,
+  - the render requirements' `req_*.png` captures and on-device measurements.
+- Win64 interactive click-through (Menu → Solo → fire → results) was not automated; the
+  startup smoke covers construction/load only.
 
 ## 7. Known test debt
 - No UE automation tests (Gauntlet/Functional Tests) yet.

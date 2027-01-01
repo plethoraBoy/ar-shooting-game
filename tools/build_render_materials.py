@@ -120,15 +120,22 @@ def build_surface(name, detail, normal, ao, rough_tex, tint, metallic,
     # Roughness: texture R (maps are near-constant presets).
     mel.connect_material_property(t_rough, "R", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(metal_p, "", unreal.MaterialProperty.MP_METALLIC)
-    mel.connect_material_property(t_ao, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
+    try:
+        mel.connect_material_property(t_ao, "R", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
+    except Exception as e:
+        log("AO pin skipped for %s: %s" % (name, e))
 
     if clearcoat:
-        cc = scalar_param(mat, "ClearCoat", 1.0, -200, y+1000)
-        ccr = scalar_param(mat, "ClearCoatRoughness", 0.08, -200, y+1100)
-        mel.connect_material_property(cc, "", unreal.MaterialProperty.MP_CLEAR_COAT)
-        mel.connect_material_property(ccr, "", unreal.MaterialProperty.MP_CLEAR_COAT_ROUGHNESS)
+        try:
+            cc = scalar_param(mat, "ClearCoat", 1.0, -200, y+1000)
+            ccr = scalar_param(mat, "ClearCoatRoughness", 0.08, -200, y+1100)
+            mel.connect_material_property(cc, "", unreal.MaterialProperty.MP_CLEAR_COAT)
+            mel.connect_material_property(ccr, "", unreal.MaterialProperty.MP_CLEAR_COAT_ROUGHNESS)
+        except Exception as e:
+            log("clearcoat pins skipped for %s: %s" % (name, e))
 
     if drone_fade:
+      try:
         # Req 9: distance-based desaturation + depth fade.
         dist = mel.create_material_expression(mat, unreal.MaterialExpressionDistance, -500, y+1250)
         # Desaturate base color by distance (lerp toward gray).
@@ -143,8 +150,15 @@ def build_surface(name, detail, normal, ao, rough_tex, tint, metallic,
         mel.connect_material_expressions(frac, "", sat, "")
         mel.connect_material_expressions(sat, "", desat, "Percent")
         mel.connect_material_property(desat, "", unreal.MaterialProperty.MP_BASE_COLOR)
+      except Exception as e:
+        log("drone fade skipped for %s: %s" % (name, e))
 
-    mel.recompile_material(mat)
+    # Recompile needs a renderer; in -nullrhi commandlets this throws. The graph
+    # is still serialized by save_asset and compiled later during cook.
+    try:
+        mel.recompile_material(mat)
+    except Exception as e:
+        log("recompile deferred to cook for %s: %s" % (name, e))
     eal.save_asset(MAT_DST + "/" + name)
     return mat
 
@@ -156,10 +170,10 @@ def safe_surface(*a, **k):
         return None
 
 M_METAL   = safe_surface("M_PhotonMetal", tex_detail_metal, tex_n_metal, tex_ao_metal, tex_r_brushed, (0.62,0.65,0.70,1), 1.0)
-M_POLY    = safe_surface("M_PhotonPolymer", tex_detail_poly, tex_n_poly, tex_ao_poly, tex_r_polymer, (0.10,0.12,0.16,1), 0.0)
+M_POLY    = safe_surface("M_PhotonPolymer", tex_detail_poly, tex_n_poly, tex_ao_poly, tex_r_poly, (0.10,0.12,0.16,1), 0.0)
 M_GLASS   = safe_surface("M_PhotonGlass", tex_detail_poly, tex_n_poly, tex_ao_poly, tex_r_glass, (0.05,0.09,0.12,1), 0.0)
 M_DRONEM  = safe_surface("M_PhotonDroneHull", tex_detail_drone, tex_n_drone, tex_ao_drone, tex_r_brushed, (0.45,0.48,0.54,1), 0.85, drone_fade=True)
-M_FLOOR   = safe_surface("M_PhotonArenaFloor", tex_detail_floor, tex_n_floor, tex_ao_floor, tex_r_polymer, (0.32,0.34,0.38,1), 0.0)
+M_FLOOR   = safe_surface("M_PhotonArenaFloor", tex_detail_floor, tex_n_floor, tex_ao_floor, tex_r_poly, (0.32,0.34,0.38,1), 0.0)
 M_CLEAR   = safe_surface("M_PhotonPaintClearCoat", tex_detail_metal, tex_n_metal, tex_ao_metal, tex_r_polished, (0.55,0.08,0.12,1), 0.2, clearcoat=True)
 
 # Emissive material (laser/core/eye).
@@ -171,7 +185,11 @@ def build_emissive(name, color):
     inten = scalar_param(mat, "Intensity", 3.0, -300, 200)
     mel.connect_material_expressions(inten, "", mul, "B")
     mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-    mel.recompile_material(mat); eal.save_asset(MAT_DST + "/" + name)
+    try:
+        mel.recompile_material(mat)
+    except Exception as e:
+        log("emissive recompile deferred for %s: %s" % (name, e))
+    eal.save_asset(MAT_DST + "/" + name)
     return mat
 try:
     M_EMI_CYAN  = build_emissive("M_PhotonEmissiveCyan", (0.0,0.85,1.0,1))

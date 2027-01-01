@@ -27,12 +27,34 @@ Therefore package #1 proves the **build/cook/Gradle/APK pipeline works**, but is
 candidate build**. Package #2 is rebuilt with these fixes and `bPackageDataInsideApk=True`
 (single installable APK, no OBB push).
 
-## Package #2 — candidate (pending)
-Will be recorded here from `package_android2.log` after the rebuild:
-- Editor/Android compile result
-- Cook result
-- Final APK path/size and whether OBB is gone
-- `aapt` package name / badging check
-- Install result if a device is connected (`adb devices`)
+## Package #2 — candidate (BUILT 2027-01-01 16:09)
+`package_android2.log`: **UAT_EXIT=0**, cook `Done!` (0 errors, 1 warning, 217 s),
+Gradle `BUILD SUCCESSFUL in 1m`, `COMPLETED MAKE APK`.
+
+Artifact: `dist/Android_ASTC/Photon-arm64.apk` — **163.2 MB** (data embedded;
+`bPackageDataInsideApk = True`, cooked data packed as `main.obb.png` inside assets).
+The `main.1.com.photon.arlasertag.obb` in `dist/Android_ASTC/` is the **stale package #1
+OBB (15:35)**; package #2 did not emit a new OBB.
+
+`aapt dump badging` (build-tools 36.1.0):
+```
+package: name='com.photon.arlasertag' versionCode='1' versionName='1.0'
+sdkVersion:'26'  targetSdkVersion:'36'
+uses-permission: android.permission.INTERNET
+uses-permission: android.permission.CAMERA
+application-label:'Photon'
+native-code: 'arm64-v8a'
+```
+Not installed/launched on a device (none connected).
+
+## Package #3 — pending
+Will include: PhotonRenderDirector (AR light/shadows/post/arena floor), the built
+`M_Photon*` PBR materials + texture library + LOD settings, and Photon Blueprint
+subclasses. Build via `Scripts/finalize_content_and_package.ps1` (runs the two editor
+commandlets then `package_android.ps1`).
+
+## Win64 runtime smoke (post package #2 source)
+See TEST_REPORT.md §5b: standalone `-game` launch loaded `PhotonArena` with
+`PhotonGameMode`, no fatal/UMG errors over 130 s.
 
 No device was connected at report time, so installation/launch is NOT verified.
