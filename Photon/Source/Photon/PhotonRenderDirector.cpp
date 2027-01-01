@@ -30,7 +30,7 @@ APhotonRenderDirector::APhotonRenderDirector()
 	SunLight->SetLightColor(FLinearColor(1.0f, 0.96f, 0.90f, 1.0f));
 	// 14 degree elevation fallback (negative pitch points rays downward).
 	SunLight->SetRelativeRotation(FRotator(-14.0f, -35.0f, 0.0f));
-	SunLight->bCastShadows = true;
+	SunLight->SetCastShadows(true);
 	SunLight->DynamicShadowCascades = 1;
 	SunLight->DynamicShadowDistanceMovableLight = 700.0f;
 	SunLight->ShadowDistanceFadeoutFraction = 0.15f;
