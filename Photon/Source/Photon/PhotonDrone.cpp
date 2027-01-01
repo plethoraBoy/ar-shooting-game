@@ -86,10 +86,10 @@ void APhotonDrone::LoadMeshForType()
 	UStaticMesh* Mesh = nullptr;
 	switch (DroneType)
 	{
-	case EPhotonDroneType::Scout: Mesh = TryLoad(TEXT("/Game/Assets/SM_DroneScout.SM_DroneScout")); break;
-	case EPhotonDroneType::Striker: Mesh = TryLoad(TEXT("/Game/Assets/SM_DroneStriker.SM_DroneStriker")); break;
-	case EPhotonDroneType::Bulwark: Mesh = TryLoad(TEXT("/Game/Assets/SM_DroneBulwark.SM_DroneBulwark")); break;
-	case EPhotonDroneType::BossWarden: Mesh = TryLoad(TEXT("/Game/Assets/SM_DroneWarden.SM_DroneWarden")); break;
+	case EPhotonDroneType::Scout: Mesh = TryLoad(TEXT("/Game/Assets/drone_scout/StaticMeshes/SM_DroneScout.SM_DroneScout")); break;
+	case EPhotonDroneType::Striker: Mesh = TryLoad(TEXT("/Game/Assets/drone_striker/StaticMeshes/SM_DroneStriker.SM_DroneStriker")); break;
+	case EPhotonDroneType::Bulwark: Mesh = TryLoad(TEXT("/Game/Assets/drone_bulwark/StaticMeshes/SM_DroneBulwark.SM_DroneBulwark")); break;
+	case EPhotonDroneType::BossWarden: Mesh = TryLoad(TEXT("/Game/Assets/drone_warden/StaticMeshes/SM_DroneWarden.SM_DroneWarden")); break;
 	}
 	if (!Mesh)
 	{

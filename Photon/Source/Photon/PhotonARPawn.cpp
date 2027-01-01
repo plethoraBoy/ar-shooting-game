@@ -7,6 +7,11 @@
 #include "ARSessionConfig.h"
 #include "Engine/World.h"
 
+#if PLATFORM_ANDROID
+#include "AndroidPermissionFunctionLibrary.h"
+#include "AndroidPermissionCallbackProxy.h"
+#endif
+
 APhotonARPawn::APhotonARPawn()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -24,21 +29,27 @@ void APhotonARPawn::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// Start handheld AR when supported. Config: template D_ARSessionConfig
-	// asset if imported with the HandheldAR pack, else a fresh config whose
-	// constructor defaults are gravity alignment + plane detection.
 	bARSessionActive = false;
-	if (UARBlueprintLibrary::IsARSupported())
+
+#if PLATFORM_ANDROID
+	// CAMERA is a runtime/dangerous permission: request it before starting AR.
+	const FString CameraPerm = TEXT("android.permission.CAMERA");
+	if (UAndroidPermissionFunctionLibrary::CheckPermission(CameraPerm))
 	{
-		UARSessionConfig* Config = LoadObject<UARSessionConfig>(nullptr, TEXT("/Game/HandheldAR/D_ARSessionConfig.D_ARSessionConfig"));
-		if (!Config)
-		{
-			Config = NewObject<UARSessionConfig>(this);
-		}
-		Config->SetEnableAutoFocus(true);
-		UARBlueprintLibrary::StartARSession(Config);
-		bARSessionActive = true;
+		StartARSessionIfPossible();
 	}
+	else if (UAndroidPermissionCallbackProxy* Proxy = UAndroidPermissionFunctionLibrary::AcquirePermissions({ CameraPerm }))
+	{
+		Proxy->OnPermissionsGrantedDelegate.AddUObject(this, &APhotonARPawn::HandleCameraPermissionGranted);
+	}
+	else
+	{
+		// No permission proxy available (unexpected); attempt start anyway.
+		StartARSessionIfPossible();
+	}
+#else
+	StartARSessionIfPossible();
+#endif
 
 	// Spawn + attach the blaster to the camera (lower-right hip pose).
 	if (UWorld* World = GetWorld())
@@ -56,6 +67,40 @@ void APhotonARPawn::BeginPlay()
 			Blaster->SetActorScale3D(FVector::OneVector);
 		}
 	}
+}
+
+void APhotonARPawn::HandleCameraPermissionGranted(const TArray<FString>& Permissions, const TArray<bool>& GrantResults)
+{
+	bool bGranted = false;
+	for (bool b : GrantResults) { bGranted |= b; }
+	(void)Permissions;
+	// Start regardless; if denied the AR session reports unavailable and the
+	// HUD shows the honest tracking status / fallback controls.
+	StartARSessionIfPossible();
+	(void)bGranted;
+}
+
+void APhotonARPawn::StartARSessionIfPossible()
+{
+	if (bARSessionActive)
+	{
+		return;
+	}
+	if (!UARBlueprintLibrary::IsARSupported())
+	{
+		return;
+	}
+
+	// Config: template D_ARSessionConfig asset if present, else a fresh config
+	// whose constructor defaults are gravity alignment + plane detection.
+	UARSessionConfig* Config = LoadObject<UARSessionConfig>(nullptr, TEXT("/Game/HandheldAR/D_ARSessionConfig.D_ARSessionConfig"));
+	if (!Config)
+	{
+		Config = NewObject<UARSessionConfig>(this);
+	}
+	Config->SetEnableAutoFocus(true);
+	UARBlueprintLibrary::StartARSession(Config);
+	bARSessionActive = true;
 }
 
 void APhotonARPawn::ApplyLoadout(const FPhotonLoadout& Loadout)

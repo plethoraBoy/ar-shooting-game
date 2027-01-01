@@ -35,6 +35,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Photon|UI")
 	void RefreshScreenFromGameMode();
 
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 

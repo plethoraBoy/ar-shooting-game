@@ -687,13 +687,38 @@ void APhotonGameMode::ApplyBackendRoomJson(const FString& Json)
 	{
 		Room = Data;
 	}
-	const TArray<TSharedPtr<FJsonValue>>* PlayersArr = nullptr;
-	if (!Room->TryGetArrayField(TEXT("players"), PlayersArr) || !PlayersArr)
+	// room_full shape: { code, status, mode, members:[{user_id,username,
+	// display_name,team,ready}], scores:[{user_id,team,score,kills,deaths}] }
+	const TArray<TSharedPtr<FJsonValue>>* MembersArr = nullptr;
+	if (!Room->TryGetArrayField(TEXT("members"), MembersArr) || !MembersArr)
 	{
 		return;
 	}
+
+	// Index authoritative match stats by user id.
+	TMap<FString, TSharedPtr<FJsonObject>> ScoreByUser;
+	const TArray<TSharedPtr<FJsonValue>>* ScoresArr = nullptr;
+	if (Room->TryGetArrayField(TEXT("scores"), ScoresArr) && ScoresArr)
+	{
+		for (const TSharedPtr<FJsonValue>& SV : *ScoresArr)
+		{
+			TSharedPtr<FJsonObject> SObj = SV->AsObject();
+			if (SObj.IsValid())
+			{
+				FString Uid;
+				if (SObj->TryGetStringField(TEXT("user_id"), Uid))
+				{
+					ScoreByUser.Add(Uid, SObj);
+				}
+			}
+		}
+	}
+
+	const FString LocalId = (GetPhotonInstance() && GetPhotonInstance()->Backend)
+		? GetPhotonInstance()->Backend->CurrentPlayerId : FString();
+
 	TArray<FPhotonLobbyPlayer> Parsed;
-	for (const TSharedPtr<FJsonValue>& V : *PlayersArr)
+	for (const TSharedPtr<FJsonValue>& V : *MembersArr)
 	{
 		TSharedPtr<FJsonObject> Obj = V->AsObject();
 		if (!Obj.IsValid())
@@ -701,15 +726,23 @@ void APhotonGameMode::ApplyBackendRoomJson(const FString& Json)
 			continue;
 		}
 		FPhotonLobbyPlayer P;
-		Obj->TryGetStringField(TEXT("player_id"), P.PlayerId);
-		Obj->TryGetStringField(TEXT("display_name"), P.DisplayName);
+		Obj->TryGetStringField(TEXT("user_id"), P.PlayerId);
+		if (!Obj->TryGetStringField(TEXT("display_name"), P.DisplayName) || P.DisplayName.IsEmpty())
+		{
+			Obj->TryGetStringField(TEXT("username"), P.DisplayName);
+		}
 		double TeamD = 0.0;
-		if (Obj->TryGetNumberField(TEXT("team_index"), TeamD)) { P.TeamIndex = (int32)TeamD; }
+		if (Obj->TryGetNumberField(TEXT("team"), TeamD)) { P.TeamIndex = (int32)TeamD; }
 		Obj->TryGetBoolField(TEXT("ready"), P.bReady);
-		double ScoreD = 0.0;
-		if (Obj->TryGetNumberField(TEXT("score"), ScoreD)) { P.Score = (int32)ScoreD; }
-		P.bIsLocal = P.PlayerId.Equals(TEXT("local")) ||
-			(GetPhotonInstance() && GetPhotonInstance()->Backend && P.PlayerId.Equals(GetPhotonInstance()->Backend->CurrentPlayerId));
+		P.bIsLocal = (!LocalId.IsEmpty() && P.PlayerId.Equals(LocalId));
+
+		if (const TSharedPtr<FJsonObject>* ScoreObj = ScoreByUser.Find(P.PlayerId))
+		{
+			double D = 0.0;
+			if ((*ScoreObj)->TryGetNumberField(TEXT("score"), D)) { P.Score = (int32)D; }
+			if ((*ScoreObj)->TryGetNumberField(TEXT("kills"), D)) { P.Kills = (int32)D; }
+			if ((*ScoreObj)->TryGetNumberField(TEXT("deaths"), D)) { P.Deaths = (int32)D; }
+		}
 		Parsed.Add(P);
 	}
 	if (Parsed.Num() > 0)
@@ -717,9 +750,18 @@ void APhotonGameMode::ApplyBackendRoomJson(const FString& Json)
 		LobbyPlayers = Parsed;
 	}
 	FString Code;
-	if (Room->TryGetStringField(TEXT("room_code"), Code) && !Code.IsEmpty())
+	if (Room->TryGetStringField(TEXT("code"), Code) && !Code.IsEmpty())
 	{
 		RoomCodeDisplay = Code;
+	}
+	FString Status;
+	if (Room->TryGetStringField(TEXT("status"), Status) && !Status.IsEmpty())
+	{
+		if (Status == TEXT("InProgress") && State == EPhotonMatchState::Lobby)
+		{
+			// Host started from another client or countdown elapsed server-side.
+			EnterCountdown();
+		}
 	}
 }
 

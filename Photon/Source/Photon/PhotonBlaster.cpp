@@ -8,6 +8,49 @@
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
+namespace
+{
+	UStaticMesh* LoadMesh(const TCHAR* Path)
+	{
+		return LoadObject<UStaticMesh>(nullptr, Path);
+	}
+
+	// Production GLBs keep the original Sculta frame (pivot near the grip
+	// bottom). This offset centers the assembled model on the component root.
+	const FVector ModelCenterOffset(-2.9f, 0.0f, -10.5f);
+
+	// Bounds centers of the default category parts in the original frame,
+	// exported by assets_src/blender/modular_export.py (cm). Used to place
+	// the recentered alternative attachments at the correct sockets.
+	struct FSocketSet { FVector Optic, Emitter, Grip, Cell; };
+	FSocketSet SocketsFor(FName BlasterId)
+	{
+		if (BlasterId == FName(TEXT("BlasterCompact")))
+		{
+			return { FVector(2.4f, 0, 18.9f), FVector(16.5f, 0, 12.0f), FVector(-1.0f, 0, 5.2f), FVector(-1.5f, 0, 11.5f) };
+		}
+		if (BlasterId == FName(TEXT("BlasterLong")))
+		{
+			return { FVector(-1.5f, 0, 18.5f), FVector(30.2f, 0, 11.8f), FVector(-1.5f, 0, 5.6f), FVector(-3.0f, 0, 11.5f) };
+		}
+		return { FVector(-1.3f, 0, 18.6f), FVector(18.2f, 0, 12.0f), FVector(7.0f, 0, 5.6f), FVector(-2.5f, 0, 11.5f) };
+	}
+
+	FString VariantFolder(FName BlasterId)
+	{
+		if (BlasterId == FName(TEXT("BlasterCompact"))) { return TEXT("blaster_compact"); }
+		if (BlasterId == FName(TEXT("BlasterLong"))) { return TEXT("blaster_long"); }
+		return TEXT("blaster_main");
+	}
+
+	FString VariantAsset(FName BlasterId)
+	{
+		if (BlasterId == FName(TEXT("BlasterCompact"))) { return TEXT("SM_BlasterCompact"); }
+		if (BlasterId == FName(TEXT("BlasterLong"))) { return TEXT("SM_BlasterLong"); }
+		return TEXT("SM_BlasterMain");
+	}
+}
+
 APhotonBlaster::APhotonBlaster()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -25,6 +68,7 @@ APhotonBlaster::APhotonBlaster()
 		return Mesh;
 	};
 
+	// Fallback-shape offsets (used only if production assets are absent).
 	BodyMesh = MakeSlot(TEXT("BodyMesh"), FVector::ZeroVector);
 	OpticMesh = MakeSlot(TEXT("OpticMesh"), FVector(8.0, 0.0, 14.0));
 	EmitterMesh = MakeSlot(TEXT("EmitterMesh"), FVector(26.0, 0.0, 3.0));
@@ -42,7 +86,6 @@ APhotonBlaster::APhotonBlaster()
 	BeamMesh->SetCastShadow(false);
 	BeamMesh->SetVisibility(false);
 
-	// Cylinder axis is Z; beam orientation is computed in PlayFireEffects.
 	MuzzleFlashMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MuzzleFlashMesh"));
 	MuzzleFlashMesh->SetupAttachment(MuzzleSocket);
 	MuzzleFlashMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -62,23 +105,6 @@ APhotonBlaster::APhotonBlaster()
 	MuzzleLight->SetCastShadows(false);
 }
 
-void APhotonBlaster::LoadSlotMesh(UStaticMeshComponent* Slot, const FString& AssetPath, const FString& FallbackShape)
-{
-	if (!Slot)
-	{
-		return;
-	}
-	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *AssetPath);
-	if (!Mesh && !FallbackShape.IsEmpty())
-	{
-		Mesh = LoadObject<UStaticMesh>(nullptr, *FallbackShape);
-	}
-	if (Mesh)
-	{
-		Slot->SetStaticMesh(Mesh);
-	}
-}
-
 void APhotonBlaster::BeginPlay()
 {
 	Super::BeginPlay();
@@ -88,26 +114,21 @@ void APhotonBlaster::BeginPlay()
 	const FString Sphere = TEXT("/Engine/BasicShapes/Sphere.Sphere");
 	const FString Cone = TEXT("/Engine/BasicShapes/Cone.Cone");
 
-	// Production meshes (imported GLBs land in /Game/Assets). Fallbacks
-	// guarantee a readable blaster silhouette before/without import.
-	LoadSlotMesh(BodyMesh, TEXT("/Game/Assets/SM_BlasterMain.SM_BlasterMain"), Cube);
-	LoadSlotMesh(OpticMesh, TEXT("/Game/Assets/SM_AttachOptic.SM_AttachOptic"), Cube);
-	LoadSlotMesh(EmitterMesh, TEXT("/Game/Assets/SM_AttachEmitterBarrel.SM_AttachEmitterBarrel"), Cyl);
-	LoadSlotMesh(GripMesh, TEXT("/Game/Assets/SM_AttachGrip.SM_AttachGrip"), Cube);
-	LoadSlotMesh(CellMesh, TEXT("/Game/Assets/SM_AttachCellXL.SM_AttachCellXL"), Cyl);
-	LoadSlotMesh(CharmMesh, TEXT("/Game/Assets/SM_AttachCharm.SM_AttachCharm"), Cone);
+	// Guaranteed-visible fallback shapes.
+	if (UStaticMesh* CubeMesh = LoadMesh(*Cube)) { BodyMesh->SetStaticMesh(CubeMesh); }
+	if (UStaticMesh* CubeMesh = LoadMesh(*Cube)) { OpticMesh->SetStaticMesh(CubeMesh); }
+	if (UStaticMesh* CylMesh = LoadMesh(*Cyl)) { EmitterMesh->SetStaticMesh(CylMesh); }
+	if (UStaticMesh* CubeMesh = LoadMesh(*Cube)) { GripMesh->SetStaticMesh(CubeMesh); }
+	if (UStaticMesh* CylMesh = LoadMesh(*Cyl)) { CellMesh->SetStaticMesh(CylMesh); }
+	if (UStaticMesh* ConeMesh = LoadMesh(*Cone)) { CharmMesh->SetStaticMesh(ConeMesh); }
 
-	if (UStaticMesh* CylMesh = LoadObject<UStaticMesh>(nullptr, *Cyl))
-	{
-		BeamMesh->SetStaticMesh(CylMesh);
-	}
-	if (UStaticMesh* SphereMesh = LoadObject<UStaticMesh>(nullptr, *Sphere))
+	if (UStaticMesh* CylMesh = LoadMesh(*Cyl)) { BeamMesh->SetStaticMesh(CylMesh); }
+	if (UStaticMesh* SphereMesh = LoadMesh(*Sphere))
 	{
 		MuzzleFlashMesh->SetStaticMesh(SphereMesh);
 		ImpactMesh->SetStaticMesh(SphereMesh);
 	}
 
-	// Emissive-tinted beam/flash materials from the engine basic material.
 	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
 	{
 		BeamMaterial = UMaterialInstanceDynamic::Create(Base, this);
@@ -119,39 +140,134 @@ void APhotonBlaster::BeginPlay()
 		ImpactMesh->SetMaterial(0, FlashMaterial);
 	}
 
-	// Fallback shapes are 100cm units; scale the assembled fallback blaster
-	// to prop size. Imported GLB meshes replace this visually via their own bounds.
-	const FVector BoundsExtent = BodyMesh->Bounds.BoxExtent;
-	if (BoundsExtent.X > 60.0f)
-	{
-		BodyMesh->SetRelativeScale3D(FVector(0.46f, 0.16f, 0.16f));
-	}
 	BaseRelativeLocation = GetRootComponent() ? GetRootComponent()->GetRelativeLocation() : FVector::ZeroVector;
-
 	ApplyLoadout(Loadout);
 }
 
 void APhotonBlaster::ApplyLoadout(const FPhotonLoadout& NewLoadout)
 {
 	Loadout = NewLoadout;
-
-	// Blaster variant bodies (production GLB imports) with graceful fallback.
-	const FString BodyPath = (Loadout.BlasterId == FName(TEXT("BlasterCompact")))
-		? TEXT("/Game/Assets/SM_BlasterCompact.SM_BlasterCompact")
-		: (Loadout.BlasterId == FName(TEXT("BlasterLong")))
-			? TEXT("/Game/Assets/SM_BlasterLong.SM_BlasterLong")
-			: TEXT("/Game/Assets/SM_BlasterMain.SM_BlasterMain");
-	if (UStaticMesh* Body = LoadObject<UStaticMesh>(nullptr, *BodyPath))
-	{
-		BodyMesh->SetStaticMesh(Body);
-		BodyMesh->SetRelativeScale3D(FVector::OneVector);
-	}
-	if (OpticMesh) { OpticMesh->SetVisibility(Loadout.OpticId != FName(TEXT("None"))); }
-	if (EmitterMesh) { EmitterMesh->SetVisibility(Loadout.EmitterId != FName(TEXT("None"))); }
-	if (GripMesh) { GripMesh->SetVisibility(Loadout.GripId != FName(TEXT("None"))); }
-	if (CellMesh) { CellMesh->SetVisibility(Loadout.CellId != FName(TEXT("None"))); }
-	if (CharmMesh) { CharmMesh->SetVisibility(Loadout.CharmId != FName(TEXT("None"))); }
 	SetAccentColor(Loadout.AccentColor);
+
+	const FString Folder = VariantFolder(Loadout.BlasterId);
+	const FString Asset = VariantAsset(Loadout.BlasterId);
+	const FString BodyName = Asset + TEXT("_Body");
+	const FString BodyPath = FString::Printf(TEXT("/Game/Assets/%s_body/StaticMeshes/%s.%s"),
+		*Folder, *BodyName, *BodyName);
+
+	UStaticMesh* ProdBody = LoadMesh(*BodyPath);
+	const bool bProduction = (ProdBody != nullptr);
+
+	if (bProduction)
+	{
+		BodyMesh->SetStaticMesh(ProdBody);
+		BodyMesh->SetRelativeScale3D(FVector::OneVector);
+		BodyMesh->SetRelativeLocation(ModelCenterOffset);
+
+		struct FSlotBinding
+		{
+			UStaticMeshComponent* Comp;
+			FName Choice;
+			const TCHAR* DefaultPart;
+			const TCHAR* AltAsset;
+			FVector AltSocket;
+		};
+
+		const FSocketSet S = SocketsFor(Loadout.BlasterId);
+		const FSlotBinding Bindings[] = {
+			{ OpticMesh,   Loadout.OpticId,   TEXT("Optic"),   TEXT("SM_AltOptic"),   S.Optic },
+			{ EmitterMesh, Loadout.EmitterId, TEXT("Emitter"), TEXT("SM_AltEmitter"), S.Emitter },
+			{ GripMesh,    Loadout.GripId,    TEXT("Grip"),    TEXT("SM_AltGrip"),    S.Grip },
+			{ CellMesh,    Loadout.CellId,    TEXT("Cell"),    TEXT("SM_AltCell"),    S.Cell },
+		};
+
+		for (const FSlotBinding& B : Bindings)
+		{
+			bool bUseAlt = false;
+			if (B.Choice == FName(TEXT("None")))
+			{
+				B.Comp->SetStaticMesh(nullptr);
+				B.Comp->SetVisibility(false);
+				continue;
+			}
+			// "Upgraded" choices use the standalone alternative model.
+			if (B.Choice == FName(TEXT("OpticRedDot")) || B.Choice == FName(TEXT("EmitterLong")) ||
+				B.Choice == FName(TEXT("GripAngled")) || B.Choice == FName(TEXT("CellXL")))
+			{
+				bUseAlt = true;
+			}
+
+			UStaticMesh* Mesh = nullptr;
+			if (bUseAlt)
+			{
+				static const TMap<FString, FString> AltFolder = {
+					{ TEXT("SM_AltOptic"), TEXT("attach_optic_centered") },
+					{ TEXT("SM_AltEmitter"), TEXT("attach_emitter_barrel_centered") },
+					{ TEXT("SM_AltGrip"), TEXT("attach_grip_centered") },
+					{ TEXT("SM_AltCell"), TEXT("attach_energy_cell_xl_centered") },
+				};
+				if (const FString* AltFolderName = AltFolder.Find(B.AltAsset))
+				{
+					Mesh = LoadMesh(*FString::Printf(TEXT("/Game/Assets/%s/StaticMeshes/%s.%s"),
+						**AltFolderName, B.AltAsset, B.AltAsset));
+				}
+				B.Comp->SetRelativeLocation(B.AltSocket + ModelCenterOffset);
+				B.Comp->SetRelativeScale3D(FVector(1.15f));
+			}
+			else
+			{
+				const FString PartName = FString::Printf(TEXT("%s_%s"), *Asset, B.DefaultPart);
+				const FString PartFolder = FString::Printf(TEXT("%s_%s"), *Folder, *FString(B.DefaultPart).ToLower());
+				Mesh = LoadMesh(*FString::Printf(TEXT("/Game/Assets/%s/StaticMeshes/%s.%s"),
+					*PartFolder, *PartName, *PartName));
+				B.Comp->SetRelativeLocation(ModelCenterOffset);
+				B.Comp->SetRelativeScale3D(FVector::OneVector);
+			}
+
+			if (Mesh)
+			{
+				B.Comp->SetStaticMesh(Mesh);
+				B.Comp->SetVisibility(true);
+			}
+			else
+			{
+				B.Comp->SetVisibility(false);
+			}
+		}
+
+		// Charm (cosmetic only).
+		if (Loadout.CharmId != FName(TEXT("None")))
+		{
+			UStaticMesh* Charm = LoadMesh(TEXT("/Game/Assets/attach_charm_centered/StaticMeshes/SM_AltCharm.SM_AltCharm"));
+			if (Charm)
+			{
+				CharmMesh->SetStaticMesh(Charm);
+				CharmMesh->SetRelativeLocation(FVector(-15.9f, 6.0f, -6.5f));
+				CharmMesh->SetRelativeScale3D(FVector(1.0f));
+				CharmMesh->SetVisibility(true);
+			}
+		}
+		else
+		{
+			CharmMesh->SetVisibility(false);
+		}
+
+		MuzzleSocket->SetRelativeLocation(FVector(23.1f, 0.0f, 1.5f));
+	}
+	else
+	{
+		// Fallback primitive blaster: keep constructor offsets and scale.
+		const FVector BoundsExtent = BodyMesh->Bounds.BoxExtent;
+		if (BoundsExtent.X > 60.0f)
+		{
+			BodyMesh->SetRelativeScale3D(FVector(0.46f, 0.16f, 0.16f));
+		}
+		OpticMesh->SetVisibility(Loadout.OpticId != FName(TEXT("None")));
+		EmitterMesh->SetVisibility(Loadout.EmitterId != FName(TEXT("None")));
+		GripMesh->SetVisibility(Loadout.GripId != FName(TEXT("None")));
+		CellMesh->SetVisibility(Loadout.CellId != FName(TEXT("None")));
+		CharmMesh->SetVisibility(Loadout.CharmId != FName(TEXT("None")));
+	}
 }
 
 void APhotonBlaster::SetAccentColor(FLinearColor Color)
@@ -176,7 +292,6 @@ void APhotonBlaster::PlayFireEffects(const FVector& HitWorldLocation, bool bHit,
 	const FVector Direction = (HitWorldLocation - Muzzle);
 	const float Length = FMath::Max(Direction.Size(), 1.0f);
 
-	// Beam: cylinder (Z axis) stretched muzzle->hit, oriented via quaternion.
 	BeamMesh->SetVisibility(true);
 	BeamMesh->SetWorldLocation(Muzzle + Direction * 0.5f);
 	BeamMesh->SetWorldRotation(FQuat::FindBetweenVectors(FVector::UpVector, Direction / Length).Rotator());
@@ -202,7 +317,6 @@ void APhotonBlaster::PlayFireEffects(const FVector& HitWorldLocation, bool bHit,
 
 void APhotonBlaster::PlayHitMarkerEffects(const FVector& HitWorldLocation)
 {
-	// ImpactMesh is attached to Root; convert world hit into root local space.
 	if (Root)
 	{
 		const FVector Local = Root->GetComponentTransform().InverseTransformPosition(HitWorldLocation);
@@ -217,7 +331,6 @@ void APhotonBlaster::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	// Recoil: kick back along local -X, recover smoothly.
 	RecoilAmount = FMath::FInterpTo(RecoilAmount, 0.0f, DeltaSeconds, 10.0f);
 	if (Root)
 	{

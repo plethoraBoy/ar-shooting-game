@@ -13,5 +13,11 @@ public class Photon : ModuleRules
 			"EnhancedInput", "AugmentedReality",
 			"HTTP", "Json", "JsonUtilities"
 		});
+
+		// Runtime CAMERA permission request for ARCore (Android only).
+		if (Target.Platform == UnrealTargetPlatform.Android)
+		{
+			PublicDependencyModuleNames.Add("AndroidPermission");
+		}
 	}
 }

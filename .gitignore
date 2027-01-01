@@ -10,6 +10,21 @@ Photon/*.slnx
 # Logs / build output at root
 build_*.log
 *.log
+package_android*.log
+import_*.log
+make_map.log
+inspect_run.log
+join_export.log
+modular*.log
+parts.log
+validate*.log
+
+# Packaged distributions (APK/OBB/symbols are large build artifacts)
+dist/
+Photon/Saved/Logs/
+*.apk
+*.obb
+*.so
 # Downloaded tools (JDK zip + extracted JDK are machine-local, see INSTALLATION_LOG.md)
 tools/*.zip
 tools/jdk21/

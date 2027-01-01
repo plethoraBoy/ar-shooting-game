@@ -48,10 +48,14 @@ namespace
 	}
 }
 
-void UPhotonRootWidget::NativeConstruct()
+void UPhotonRootWidget::NativeOnInitialized()
 {
-	Super::NativeConstruct();
+	Super::NativeOnInitialized();
 
+	// IMPORTANT: build the widget tree here, not in NativeConstruct.
+	// UUserWidget::RebuildWidget reads WidgetTree->RootWidget and takes its
+	// Slate widget BEFORE OnWidgetRebuilt -> NativeConstruct runs, so a tree
+	// first assembled in NativeConstruct would never be rooted on screen.
 	BuildSplash();
 	BuildOnboarding();
 	BuildMenu();
@@ -69,6 +73,12 @@ void UPhotonRootWidget::NativeConstruct()
 
 	ShowScreen(TEXT("Splash"));
 	SplashTimer = 0.0f;
+}
+
+void UPhotonRootWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+	// Tree is built in NativeOnInitialized; nothing extra required here.
 }
 
 // ============================ helpers ============================
@@ -959,7 +969,8 @@ void UPhotonRootWidget::OnOpenLeaderboardClicked()
 					}
 					if (!Arr)
 					{
-						Root->TryGetArrayField(TEXT("entries"), Arr);
+						Root->TryGetArrayField(TEXT("leaders"), Arr);
+						if (!Arr) { Root->TryGetArrayField(TEXT("entries"), Arr); }
 						if (!Arr) { Root->TryGetArrayField(TEXT("leaderboard"), Arr); }
 					}
 					if (Arr)
@@ -970,9 +981,14 @@ void UPhotonRootWidget::OnOpenLeaderboardClicked()
 							TSharedPtr<FJsonObject> E = V->AsObject();
 							if (!E.IsValid()) { continue; }
 							FString Name; E->TryGetStringField(TEXT("display_name"), Name);
+							if (Name.IsEmpty()) { E->TryGetStringField(TEXT("username"), Name); }
 							if (Name.IsEmpty()) { E->TryGetStringField(TEXT("name"), Name); }
-							double Score = 0.0; E->TryGetNumberField(TEXT("score"), Score);
-							Out += FString::Printf(TEXT("%d. %s - %d\n"), Rank++, Name.IsEmpty() ? TEXT("Player") : *Name, (int32)Score);
+							double Score = 0.0;
+							if (!E->TryGetNumberField(TEXT("score"), Score))
+							{
+								E->TryGetNumberField(TEXT("xp"), Score);
+							}
+							Out += FString::Printf(TEXT("%d. %s - %d XP\n"), Rank++, Name.IsEmpty() ? TEXT("Player") : *Name, (int32)Score);
 						}
 					}
 				}

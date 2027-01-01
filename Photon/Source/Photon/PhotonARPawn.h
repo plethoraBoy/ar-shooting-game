@@ -52,6 +52,11 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
+	void StartARSessionIfPossible();
+
+	UFUNCTION()
+	void HandleCameraPermissionGranted(const TArray<FString>& Permissions, const TArray<bool>& GrantResults);
+
 	float FallbackYaw = 0.0f;
 	float FallbackPitch = 0.0f;
 };
