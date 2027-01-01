@@ -148,12 +148,19 @@ def build_surface(name, detail, normal, ao, rough_tex, tint, metallic,
     eal.save_asset(MAT_DST + "/" + name)
     return mat
 
-M_METAL   = build_surface("M_PhotonMetal", tex_detail_metal, tex_n_metal, tex_ao_metal, tex_r_brushed, (0.62,0.65,0.70,1), 1.0)
-M_POLY    = build_surface("M_PhotonPolymer", tex_detail_poly, tex_n_poly, tex_ao_poly, tex_r_polymer, (0.10,0.12,0.16,1), 0.0)
-M_GLASS   = build_surface("M_PhotonGlass", tex_detail_poly, tex_n_poly, tex_ao_poly, tex_r_glass, (0.05,0.09,0.12,1), 0.0)
-M_DRONEM  = build_surface("M_PhotonDroneHull", tex_detail_drone, tex_n_drone, tex_ao_drone, tex_r_brushed, (0.45,0.48,0.54,1), 0.85, drone_fade=True)
-M_FLOOR   = build_surface("M_PhotonArenaFloor", tex_detail_floor, tex_n_floor, tex_ao_floor, tex_r_polymer, (0.32,0.34,0.38,1), 0.0)
-M_CLEAR   = build_surface("M_PhotonPaintClearCoat", tex_detail_metal, tex_n_metal, tex_ao_metal, tex_r_polished, (0.55,0.08,0.12,1), 0.2, clearcoat=True)
+def safe_surface(*a, **k):
+    try:
+        return build_surface(*a, **k)
+    except Exception as e:
+        unreal.log_error("PHOTON_MAT surface failed %s: %s" % (a[0] if a else "?", e))
+        return None
+
+M_METAL   = safe_surface("M_PhotonMetal", tex_detail_metal, tex_n_metal, tex_ao_metal, tex_r_brushed, (0.62,0.65,0.70,1), 1.0)
+M_POLY    = safe_surface("M_PhotonPolymer", tex_detail_poly, tex_n_poly, tex_ao_poly, tex_r_polymer, (0.10,0.12,0.16,1), 0.0)
+M_GLASS   = safe_surface("M_PhotonGlass", tex_detail_poly, tex_n_poly, tex_ao_poly, tex_r_glass, (0.05,0.09,0.12,1), 0.0)
+M_DRONEM  = safe_surface("M_PhotonDroneHull", tex_detail_drone, tex_n_drone, tex_ao_drone, tex_r_brushed, (0.45,0.48,0.54,1), 0.85, drone_fade=True)
+M_FLOOR   = safe_surface("M_PhotonArenaFloor", tex_detail_floor, tex_n_floor, tex_ao_floor, tex_r_polymer, (0.32,0.34,0.38,1), 0.0)
+M_CLEAR   = safe_surface("M_PhotonPaintClearCoat", tex_detail_metal, tex_n_metal, tex_ao_metal, tex_r_polished, (0.55,0.08,0.12,1), 0.2, clearcoat=True)
 
 # Emissive material (laser/core/eye).
 def build_emissive(name, color):
@@ -166,8 +173,12 @@ def build_emissive(name, color):
     mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(mat); eal.save_asset(MAT_DST + "/" + name)
     return mat
-M_EMI_CYAN  = build_emissive("M_PhotonEmissiveCyan", (0.0,0.85,1.0,1))
-M_EMI_AMBER = build_emissive("M_PhotonEmissiveAmber", (1.0,0.45,0.08,1))
+try:
+    M_EMI_CYAN  = build_emissive("M_PhotonEmissiveCyan", (0.0,0.85,1.0,1))
+    M_EMI_AMBER = build_emissive("M_PhotonEmissiveAmber", (1.0,0.45,0.08,1))
+except Exception as e:
+    unreal.log_error("PHOTON_MAT emissive failed: %s" % e)
+    M_EMI_CYAN = M_EMI_AMBER = None
 
 # ---------------------------------------------------------------- assign by slot name
 SLOT_MAP = {
@@ -196,6 +207,8 @@ def assign_mesh(asset_path, is_drone):
             mat = M_DRONEM
         elif slot_name in SLOT_MAP:
             mat = SLOT_MAP[slot_name]
+        if mat is None:
+            continue
         if mat:
             try:
                 mesh.set_material(i, mat)

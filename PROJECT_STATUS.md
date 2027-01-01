@@ -17,7 +17,9 @@ Last updated: 2027-01-01 (session build). Current phase: **Milestone 8 — packa
 | UE editor module (Win64) | ✅ compiles | `build_editor6.log` Result: Succeeded; `UnrealEditor-Photon.dll` |
 | UE Android target | ✅ compiles | `build_android.log` Result: Succeeded (232 s) |
 | BuildCookRun APK #1 | ✅ success | `package_android.log` UAT ExitCode=0; `dist/Android_ASTC/Photon-arm64.apk` 121.9 MB + OBB |
-| BuildCookRun APK #2 | 🟡 running | `package_android2.log` (UI-timing + API-contract + CAMERA-permission fixes, embedded data) |
+| BuildCookRun APK #2 | ✅ success | `package_android2.log` UAT_EXIT=0; self-contained `Photon-arm64.apk` **163.2 MB** (data embedded `bPackageDataInsideApk=True`); aapt: `com.photon.arlasertag`, minSdk26/target36, CAMERA+INTERNET, arm64-v8a. Contains UI-timing + API-contract + CAMERA-permission fixes. **Predates the render-director/material work.** |
+| Render reqs 1–12 | 🟡 foundation | PBR textures+metrics ✅, AR light director/shadows/post C++ ✅ (build9), material+LOD builder script (not yet run), device captures BLOCKED (no phone). See `RENDER_NOTES.md`. |
+| BuildCookRun APK #3 | ⬜ pending | will include RenderDirector + built materials/LODs |
 | Backend unit tests | ✅ 20/20 | backend agent run + `backend/README.md` |
 | Backend live smoke | ✅ SMOKE_OK | `backend/smoke_test.ps1`, `/health` re-verified by orchestrator |
 | Asset strict export | ✅ 12/12 | `assets_out/ASSET_MANIFEST.md` |
